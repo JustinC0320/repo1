@@ -43,7 +43,7 @@ mkdir "$temp_dir"
 
 # calls python script
 SCRIPT_DIR=$(dirname "$0")
-/usr/bin/python "$SCRIPT_DIR/process_csv.py" "$csv_file" "$temp_dir"
+python "$SCRIPT_DIR/process_csv.py" "$csv_file" "$temp_dir"
 if [ "$?" != "0" ]; then
     rm -rf "$temp_dir"
     exit 1
