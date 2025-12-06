@@ -1,0 +1,2 @@
+30 3 * * * /home/justin/cse337/html2md/html2md /home/justin/cse337/html2md/input.csv /home/justin/cse337/html2md/output_dir >> /home/justin/cse337/downloads.log 2>&1
+

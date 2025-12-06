@@ -1,0 +1,58 @@
+#!/bin/bash
+
+TIMESTAMP=$(date +%Y-%m-%d_%H-%M-%S)
+# TIMESTAMP=$(date -d "2 days ago" +%Y-%m-%d_%H-%M-%S)
+if [ "$?" != "0" ]; then
+    exit 1
+fi
+echo "$TIMESTAMP" >&2
+
+usage="USAGE: ./html2md <csv_file_path> <output_dir>"
+if [ "$#" != 2 ]; then
+    echo "ERROR: invaild number of arguments (expected:2 | recieved:$#). Exiting." >&2
+    echo "$usage"
+    exit 1
+fi
+
+csv_file="$1"
+output_dir="$2"
+
+# check if valid .csv file
+extension="${csv_file##*.}"
+if [ "$extension" != "csv" ]; then
+    echo "ERROR: ($csv_file) is a ($extension) file not a .csv file" >&2
+    exit 1
+fi
+
+# check if valid file path
+if [ ! -r "$csv_file" ]; then
+    echo "ERROR: The file ($csv_file) is not readable or does not exist." >&2
+    exit 1
+fi
+
+# if directory doesnt exits create it
+if [ ! -d "$output_dir" ]; then
+    if ! mkdir "$output_dir"; then
+        echo "ERROR: output directory ($output_dir) does not exist or can not be created. Exiting." >&2
+        exit  1
+    fi
+fi
+
+temp_dir=$TIMESTAMP
+mkdir "$temp_dir"
+
+# calls python script
+SCRIPT_DIR=$(dirname "$0")
+/usr/bin/python "$SCRIPT_DIR/process_csv.py" "$csv_file" "$temp_dir"
+if [ "$?" != "0" ]; then
+    rm -rf "$temp_dir"
+    exit 1
+fi
+
+output_dir="${output_dir%/}"
+archive="$output_dir/$TIMESTAMP.tar.gz"
+
+tar -czvf "$archive" "$temp_dir/" >&2
+echo "Archive created: $archive" >&2
+
+rm -rf "$temp_dir"

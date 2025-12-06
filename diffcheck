@@ -1,0 +1,59 @@
+#!/bin/bash
+
+TIMESTAMP=$(date +%Y-%m-%d_%H-%M-%S)
+
+usage="USAGE: ./diffcheck N output_dir"
+if [ "$#" != 2 ]; then
+    echo "ERROR: invaild number of arguments (expected:2 | recieved:$#). Exiting." >&2
+    echo "$usage"
+    exit 1
+fi
+
+num="$1"
+output_dir="$2"
+
+re='^[0-9]+$'
+if ! [[ $num =~ $re ]] || [ "$num" -eq 0 ]; then
+   echo "ERROR: $num is not a positive number" >&2 
+   exit 1
+fi
+
+# check if dir exists
+if [ ! -d "$output_dir" ]; then
+    echo "ERROR: $output_dir is not a directory" >&2 
+    exit 1
+fi
+
+today=$(date +%Y-%m-%d)
+n_days_ago=$(date -d "$num days ago" +%Y-%m-%d)
+
+today_archive=$(find "$output_dir" -name "${today}_*.tar.gz" -type f | tail -n 1)
+num_day_archive=$(find "$output_dir" -name "${n_days_ago}_*.tar.gz" -type f | tail -n 1)
+
+# check if we found archive
+if [ -z "$today_archive" ]; then
+    echo "Error: no archives were created today (you can run html2md to create one)." >&2
+    exit 1
+fi
+
+# check if we found archive
+if [ -z "$num_day_archive" ]; then
+    echo "Error: no archive from $num days ago was found." >&2
+    exit 1
+fi
+
+temp_dir="temp_$TIMESTAMP"
+mkdir "$temp_dir"
+
+# echo "check_diff.py $today_archive $num_day_archive $temp_dir"
+
+# call python script
+SCRIPT_DIR=$(dirname "$0")
+/usr/bin/python "$SCRIPT_DIR/check_diff.py" "$today_archive" "$num_day_archive" "$temp_dir $num"
+
+if [ "$?" != "0" ]; then
+    rm -rf "$temp_dir"
+    exit 1
+fi
+
+rm -rf "$temp_dir"
